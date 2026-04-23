@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Signup Debug Test - REWEAR</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .debug-panel {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            background: #f0f0f0;
+            border: 2px solid #333;
+            padding: 15px;
+            max-width: 400px;
+            max-height: 80vh;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+            z-index: 10000;
+        }
+        .debug-log {
+            margin: 5px 0;
+            padding: 5px;
+            background: white;
+            border-left: 3px solid #666;
+        }
+        .debug-log.error {
+            border-left-color: #e74c3c;
+            background: #ffe6e6;
+        }
+        .debug-log.success {
+            border-left-color: #27ae60;
+            background: #e6ffe6;
+        }
+        .debug-log.info {
+            border-left-color: #3498db;
+            background: #e6f3ff;
+        }
+    </style>
+</head>
+<body class="auth-body">
+    <div class="debug-panel">
+        <h3 style="margin-top:0;">Debug Console</h3>
+        <button onclick="clearDebugLogs()" style="margin-bottom:10px;">Clear Logs</button>
+        <div id="debugLogs"></div>
+    </div>
+
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <div class="auth-logo">
+                    <a href="index.html">REWEAR</a>
+                </div>
+                <h1 class="auth-title">Create Account (Debug Mode)</h1>
+                <p class="auth-subtitle">Testing signup flow with detailed logging</p>
+            </div>
+
+            <form class="auth-form" id="signupForm">
+                <div class="form-group">
+                    <label for="signupName">Full Name</label>
+                    <input type="text" id="signupName" name="name" required 
+                           placeholder="Enter your full name" autocomplete="name">
+                    <div class="form-error" id="nameError"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="signupEmail">Email Address</label>
+                    <input type="email" id="signupEmail" name="email" required 
+                           placeholder="Enter your email" autocomplete="email">
+                    <div class="form-error" id="emailError"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="signupPassword">Password</label>
+                    <div class="password-input-wrapper">
+                        <input type="password" id="signupPassword" name="password" required 
+                               placeholder="Create a password" autocomplete="new-password">
+                        <button type="button" class="password-toggle" id="passwordToggle" aria-label="Show password">
+                            <span class="password-toggle-icon">👁</span>
+                        </button>
+                    </div>
+                    <div class="password-requirements">
+                        <small>Password must be at least 8 characters long</small>
+                    </div>
+                    <div class="form-error" id="passwordError"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="confirmPassword">Confirm Password</label>
+                    <div class="password-input-wrapper">
+                        <input type="password" id="confirmPassword" name="confirmPassword" required 
+                               placeholder="Confirm your password" autocomplete="new-password">
+                        <button type="button" class="password-toggle" id="confirmPasswordToggle" aria-label="Show password">
+                            <span class="password-toggle-icon">👁</span>
+                        </button>
+                    </div>
+                    <div class="form-error" id="confirmPasswordError"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="accountType">Account Type</label>
+                    <select id="accountType" name="accountType" required>
+                        <option value="">Select account type</option>
+                        <option value="buyer">Buyer - I want to shop</option>
+                        <option value="seller">Seller - I want to sell products</option>
+                    </select>
+                    <div class="form-error" id="accountTypeError"></div>
+                </div>
+
+                <div class="auth-options">
+                    <label class="checkbox-wrapper">
+                        <input type="checkbox" id="agreeTerms" required>
+                        <span class="checkbox-label">
+                            I agree to the <a href="#" class="auth-link">Terms of Service</a> 
+                            and <a href="#" class="auth-link">Privacy Policy</a>
+                        </span>
+                    </label>
+                </div>
+
+                <button type="submit" class="btn-primary-large auth-submit" id="signupSubmit">
+                    <span class="btn-text">Create Account</span>
+                    <span class="btn-spinner hidden">
+                        <div class="spinner"></div>
+                    </span>
+                </button>
+
+                <div class="form-error auth-form-error" id="formError"></div>
+                <div class="form-success hidden" id="formSuccess">
+                    <p>Account created successfully!</p>
+                </div>
+            </form>
+
+            <div class="auth-footer">
+                <p>Already have an account? <a href="login.html" class="auth-link">Sign in</a></p>
+                <div class="auth-divider">
+                    <span>or</span>
+                </div>
+                <a href="index.html" class="auth-link-secondary">Continue as guest</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase.js"></script>
+    <script src="js/core.js"></script>
+    <script src="js/validators.js"></script>
+    
+    <script>
+        // Debug logging
+        const debugLogs = [];
+        function addDebugLog(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            debugLogs.push({ timestamp, message, type });
+            
+            const logsContainer = document.getElementById('debugLogs');
+            const logEl = document.createElement('div');
+            logEl.className = `debug-log ${type}`;
+            logEl.textContent = `[${timestamp}] ${message}`;
+            logsContainer.appendChild(logEl);
+            logsContainer.scrollTop = logsContainer.scrollHeight;
+            
+            console.log(`[DEBUG ${type.toUpperCase()}]`, message);
+        }
+        
+        function clearDebugLogs() {
+            document.getElementById('debugLogs').innerHTML = '';
+            debugLogs.length = 0;
+        }
+        
+        // Override console methods to capture logs
+        const originalConsoleLog = console.log;
+        const originalConsoleError = console.error;
+        
+        console.log = function(...args) {
+            if (args[0] && args[0].includes('[auth]')) {
+                addDebugLog(args.join(' '), 'info');
+            }
+            originalConsoleLog.apply(console, args);
+        };
+        
+        console.error = function(...args) {
+            if (args[0] && args[0].includes('[auth]')) {
+                addDebugLog(args.join(' '), 'error');
+            }
+            originalConsoleError.apply(console, args);
+        };
+        
+        addDebugLog('Debug page loaded', 'info');
+    </script>
+    
+    <script src="js/auth.js"></script>
+    <script>
+        // Initialize signup page with debug logging
+        (function() {
+            addDebugLog('Initializing signup page', 'info');
+            
+            if (window.signupPageInitialized) {
+                addDebugLog('Page already initialized, skipping', 'error');
+                return;
+            }
+            window.signupPageInitialized = true;
+            
+            // Wait for authManager to be ready
+            const initSignup = () => {
+                if (window.authManager && window.authManager.isInitialized) {
+                    addDebugLog('AuthManager ready, initializing signup', 'success');
+                    window.authManager.initSignupPage();
+                    addDebugLog('Signup page initialized', 'success');
+                } else {
+                    addDebugLog('Waiting for authManager...', 'info');
+                    setTimeout(initSignup, 100);
+                }
+            };
+            
+            initSignup();
+            
+            // Monitor form submissions
+            const form = document.getElementById('signupForm');
+            let submitCount = 0;
+            
+            form.addEventListener('submit', (e) => {
+                submitCount++;
+                addDebugLog(`Form submit event fired (count: ${submitCount})`, submitCount > 1 ? 'error' : 'info');
+            }, true); // Use capture phase to catch it first
+            
+            // Monitor button clicks
+            const submitBtn = document.getElementById('signupSubmit');
+            let clickCount = 0;
+            
+            submitBtn.addEventListener('click', (e) => {
+                clickCount++;
+                addDebugLog(`Submit button clicked (count: ${clickCount})`, clickCount > 1 ? 'error' : 'info');
+            }, true);
+        })();
+    </script>
+</body>
+</html>
